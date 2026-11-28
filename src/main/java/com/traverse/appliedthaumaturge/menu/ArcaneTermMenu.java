@@ -16,16 +16,19 @@ import com.leclowndu93150.thaumaturge.api.recipe.ArcaneCraftingTransaction;
 import com.leclowndu93150.thaumaturge.api.research.scan.ScanningManager;
 import com.leclowndu93150.thaumaturge.api.research.scan.ScanTarget;
 import com.leclowndu93150.thaumaturge.content.item.ThaumometerItem;
+import com.leclowndu93150.thaumaturge.content.taint.item.ItemEssentiaCrystal;
 import com.leclowndu93150.thaumaturge.api.aspect.IAspect;
 import com.leclowndu93150.thaumaturge.content.workbench.MenuArcaneWorkbench;
 import com.leclowndu93150.thaumaturge.content.workbench.SlotCrystalEssentia;
 import com.leclowndu93150.thaumaturge.content.workbench.SlotWorkbenchWand;
 import net.minecraft.resources.ResourceKey;
 import com.leclowndu93150.thaumaturge.api.aura.AuraHelper;
+import com.traverse.appliedthaumaturge.AppliedThaumaturge;
 import com.traverse.appliedthaumaturge.arcane.ArcaneCrafter;
 import com.traverse.appliedthaumaturge.arcane.ArcaneTerminalHost;
 import com.traverse.appliedthaumaturge.arcane.ArcaneTerminalAuraSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.Level;
 import com.traverse.appliedthaumaturge.part.ArcaneTerminalPart;
 import com.traverse.appliedthaumaturge.wand.EntangledWands;
@@ -211,9 +214,11 @@ public class ArcaneTermMenu extends MEStorageMenu implements ICraftingGridMenu, 
             return;
         }
         MEStorage storage = arcaneHost.getInventory();
-        for (int i = 0; i < wanted.size() && i < ArcaneTerminalPart.GRID_SLOTS + ArcaneTerminalPart.CRYSTAL_SLOTS; i++) {
-            int slot = i < ArcaneTerminalPart.GRID_SLOTS ? i : ArcaneTerminalPart.CRYSTAL_START + (i - ArcaneTerminalPart.GRID_SLOTS);
+        for (int i = 0; i < wanted.size(); i++) {
             List<ItemStack> candidates = wanted.get(i).stream().filter(stack -> !stack.isEmpty()).toList();
+            int slot = i < ArcaneTerminalPart.GRID_SLOTS
+                    ? i
+                    : ArcaneTerminalPart.CRYSTAL_START + crystalIndex(candidates.get(0));
             ItemStack current = arcaneInventory.getStackInSlot(slot);
             if (!current.isEmpty() && candidates.stream().anyMatch(c -> ItemStack.isSameItemSameComponents(c, current))) {
                 continue;
@@ -236,6 +241,17 @@ public class ArcaneTermMenu extends MEStorageMenu implements ICraftingGridMenu, 
         }
         updateOutput();
         broadcastChanges();
+    }
+
+    private static int crystalIndex(ItemStack crystal) {
+        Holder<IAspect> aspect = ItemEssentiaCrystal.aspectOf(crystal);
+        for (int i = 0; i < MenuArcaneWorkbench.PRIMAL_ORDER.size(); i++) {
+            if (aspect.is(MenuArcaneWorkbench.PRIMAL_ORDER.get(i))) {
+                return i;
+            }
+        }
+        AppliedThaumaturge.LOGGER.warn("No primal slot for recipe transfer crystal {}, using Aer", crystal);
+        return 0;
     }
 
     private ItemStack takeFromNetwork(ItemStack template, int amount, MEStorage storage) {

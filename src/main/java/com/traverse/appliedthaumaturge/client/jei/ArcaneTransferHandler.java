@@ -57,15 +57,13 @@ public class ArcaneTransferHandler<M extends AbstractContainerMenu & ArcaneRecip
     @Override
     public IRecipeTransferError transferRecipe(M menu, R recipe, IRecipeSlotsView view,
                                                Player player, boolean maxTransfer, boolean doTransfer) {
-        List<IRecipeSlotView> inputs = view.getSlotViews(RecipeIngredientRole.INPUT);
-        if (inputs.size() < slotCount) {
-            return helper.createInternalError();
-        }
         if (!doTransfer) {
             return null;
         }
-        List<List<ItemStack>> slots = new ArrayList<>(slotCount);
-        for (int i = 0; i < slotCount; i++) {
+        List<IRecipeSlotView> inputs = view.getSlotViews(RecipeIngredientRole.INPUT);
+        int transferCount = Math.min(slotCount, inputs.size());
+        List<List<ItemStack>> slots = new ArrayList<>(transferCount);
+        for (int i = 0; i < transferCount; i++) {
             slots.add(inputs.get(i).getItemStacks().limit(MAX_CANDIDATES).map(ItemStack::copy).toList());
         }
         PacketDistributor.sendToServer(new ArcaneTransferPacket(menu.containerId, slots));
