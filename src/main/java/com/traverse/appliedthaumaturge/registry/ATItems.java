@@ -25,7 +25,12 @@ import com.traverse.appliedthaumaturge.part.ArcaneTerminalPart;
 import com.traverse.appliedthaumaturge.part.ArcaneInscriberPart;
 import appeng.items.tools.powered.WirelessTerminalItem;
 import com.traverse.appliedthaumaturge.integration.TerminalIntegration;
+import appeng.api.implementations.items.IAEItemPowerStorage;
+import appeng.items.tools.powered.powersink.PoweredItemCapabilities;
+import java.util.ArrayList;
 import java.util.List;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import java.util.function.Function;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -99,6 +104,17 @@ public final class ATItems {
 
     private static DeferredItem<PortableEssentiaCellItem> portableCell(String size, StorageTier tier) {
         return ITEMS.registerItem("portable_essentia_cell_" + size, p -> new PortableEssentiaCellItem(tier, p));
+    }
+
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        List<DeferredItem<? extends Item>> powered = new ArrayList<>(portableCells());
+        powered.add(WIRELESS_ESSENTIA_TERMINAL);
+        powered.add(WIRELESS_ARCANE_TERMINAL);
+        for (DeferredItem<? extends Item> holder : powered) {
+            if (holder.get() instanceof IAEItemPowerStorage storage) {
+                event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> new PoweredItemCapabilities(stack, storage), holder.get());
+            }
+        }
     }
 
     public static List<DeferredItem<PortableEssentiaCellItem>> portableCells() {
