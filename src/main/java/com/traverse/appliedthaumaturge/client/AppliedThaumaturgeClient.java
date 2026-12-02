@@ -98,7 +98,7 @@ public class AppliedThaumaturgeClient {
             event.register(opaque(AbstractPortableCell::getColor), cell.get());
         }
         for (var item : ATItems.ITEMS.getEntries()) {
-            if (item.get() instanceof PartItem<?>) {
+            if (item.get() instanceof PartItem<?> && item.get() != ATItems.ARCANE_TERMINAL.get() && item.get() != ATItems.ARCANE_INSCRIBER.get()) {
                 event.register(opaque(new StaticItemColor(AEColor.TRANSPARENT)), item.get());
             }
         }
