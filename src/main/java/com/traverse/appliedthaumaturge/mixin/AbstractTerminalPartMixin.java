@@ -2,6 +2,7 @@ package com.traverse.appliedthaumaturge.mixin;
 
 import appeng.api.stacks.AEKeyType;
 import appeng.parts.reporting.AbstractTerminalPart;
+import com.traverse.appliedthaumaturge.ATConfig;
 import com.traverse.appliedthaumaturge.me.key.EssentiaKeyType;
 import com.traverse.appliedthaumaturge.me.key.VisKeyType;
 import com.traverse.appliedthaumaturge.part.ArcaneInscriberPart;
@@ -16,7 +17,7 @@ public abstract class AbstractTerminalPartMixin {
     private Predicate<AEKeyType> appliedthaumaturge$filterTerminalTypes(Predicate<AEKeyType> supportedTypes) {
         boolean showEssentia = (Object) this instanceof ArcaneInscriberPart;
         return type -> type != VisKeyType.TYPE
-                && (showEssentia || type != EssentiaKeyType.TYPE)
+                && (showEssentia || type != EssentiaKeyType.TYPE || ATConfig.showEssentiaInItemTerminals())
                 && supportedTypes.test(type);
     }
 }
