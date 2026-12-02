@@ -90,13 +90,13 @@ configurations {
 }
 
 dependencies {
-    implementation files('libs/appliedenergistics2-19.2.18.jar')
-    implementation files('libs/guideme-21.1.19.jar')
+    implementation files('libs/appliedenergistics2-19.2.20.jar')
+    implementation files('libs/guideme-21.1.22.jar')
     implementation files("libs/thaumaturge-${minecraft_version}-NeoForge-${thaumaturge_version}.jar")
 
-    localRuntime files('libs/lithostitched-1.8.0-neoforge-21.1.jar')
-    localRuntime files('libs/curios-neoforge-9.5.1+1.21.1.jar')
-    compileOnly files('libs/curios-neoforge-9.5.1+1.21.1.jar')
+    localRuntime files('libs/lithostitched-1.8.1-neoforge-21.1.jar')
+    localRuntime files('libs/curios-neoforge-9.6.1+1.21.1.jar')
+    compileOnly files('libs/curios-neoforge-9.6.1+1.21.1.jar')
     compileOnly files('libs/ae2wtlib-19.5.1.jar')
     compileOnly zipTree('libs/ae2wtlib-19.5.1.jar').matching {
         include 'META-INF/jarjar/*ae2wtlib_api*.jar'
