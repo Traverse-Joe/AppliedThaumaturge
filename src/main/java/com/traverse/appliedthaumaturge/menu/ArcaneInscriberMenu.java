@@ -117,7 +117,7 @@ public class ArcaneInscriberMenu extends MEStorageMenu implements ArcaneRecipeTa
     }
 
     @Override
-    public void fillFromRecipe(List<List<ItemStack>> slots) {
+    public void fillFromRecipe(List<List<ItemStack>> slots, boolean craftMissing) {
         if (isClientSide()) {
             return;
         }

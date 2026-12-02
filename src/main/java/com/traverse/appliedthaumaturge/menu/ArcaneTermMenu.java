@@ -29,7 +29,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import com.traverse.appliedthaumaturge.part.ArcaneTerminalPart;
 import com.traverse.appliedthaumaturge.wand.EntangledWands;
+import appeng.api.networking.IGridNode;
+import appeng.api.networking.crafting.ICraftingService;
+import appeng.menu.me.common.GridInventoryEntry;
+import appeng.menu.me.common.IClientRepo;
+import appeng.menu.me.crafting.CraftConfirmMenu;
+import appeng.menu.me.items.CraftingTermMenu;
+import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -206,36 +219,149 @@ public class ArcaneTermMenu extends MEStorageMenu implements ICraftingGridMenu, 
     }
 
     @Override
-    public void fillFromRecipe(List<List<ItemStack>> wanted) {
+    public void fillFromRecipe(List<List<ItemStack>> wanted, boolean craftMissing) {
         if (isClientSide() || !canCraft()) {
             return;
         }
         MEStorage storage = arcaneHost.getInventory();
+        IGridNode node = getGridNode();
+        ICraftingService crafting = craftMissing && node != null && node.getGrid() != null ? node.getGrid().getCraftingService() : null;
+        Map<AEItemKey, List<Integer>> toCraft = new LinkedHashMap<>();
         for (int i = 0; i < wanted.size() && i < ArcaneTerminalPart.GRID_SLOTS + ArcaneTerminalPart.CRYSTAL_SLOTS; i++) {
-            int slot = i < ArcaneTerminalPart.GRID_SLOTS ? i : ArcaneTerminalPart.CRYSTAL_START + (i - ArcaneTerminalPart.GRID_SLOTS);
             List<ItemStack> candidates = wanted.get(i).stream().filter(stack -> !stack.isEmpty()).toList();
+            int slot = targetSlot(i, candidates);
+            int needed = requiredCount(slot, candidates);
             ItemStack current = arcaneInventory.getStackInSlot(slot);
             if (!current.isEmpty() && candidates.stream().anyMatch(c -> ItemStack.isSameItemSameComponents(c, current))) {
+                if (current.getCount() < needed) {
+                    ItemStack more = take(current, needed - current.getCount(), storage);
+                    arcaneInventory.setItemDirect(slot, current.copyWithCount(current.getCount() + more.getCount()));
+                }
                 continue;
             }
             if (!current.isEmpty()) {
                 arcaneInventory.setItemDirect(slot, ItemStack.EMPTY);
                 returnToPlayerOrNetwork(current, storage);
             }
+            boolean filled = false;
             for (ItemStack candidate : candidates) {
-                int amount = slot < ArcaneTerminalPart.GRID_SLOTS ? 1 : Math.max(1, candidate.getCount());
-                ItemStack taken = takeFromNetwork(candidate, amount, storage);
-                if (taken.isEmpty()) {
-                    taken = takeFromPlayer(candidate, amount);
-                }
+                ItemStack taken = take(candidate, needed, storage);
                 if (!taken.isEmpty()) {
                     arcaneInventory.setItemDirect(slot, taken);
+                    filled = true;
                     break;
+                }
+            }
+            if (!filled && crafting != null) {
+                for (ItemStack candidate : candidates) {
+                    AEItemKey key = AEItemKey.of(candidate);
+                    if (key != null && crafting.isCraftable(key)) {
+                        List<Integer> slots = toCraft.computeIfAbsent(key, k -> new ArrayList<>());
+                        for (int n = 0; n < needed; n++) {
+                            slots.add(slot);
+                        }
+                        break;
+                    }
                 }
             }
         }
         updateOutput();
         broadcastChanges();
+        if (!toCraft.isEmpty()) {
+            startAutoCrafting(toCraft.entrySet().stream().map(e -> new AutoCraftEntry(e.getKey(), e.getValue())).toList());
+        }
+    }
+
+    @Override
+    public void startAutoCrafting(List<AutoCraftEntry> toCraft) {
+        CraftConfirmMenu.openWithCraftingList(getActionHost(), (ServerPlayer) getPlayer(), getLocator(), toCraft);
+    }
+
+    public CraftingTermMenu.MissingIngredientSlots findMissingIngredients(List<List<ItemStack>> wanted) {
+        Set<Integer> missing = new HashSet<>();
+        Set<Integer> craftable = new HashSet<>();
+        Map<AEItemKey, GridInventoryEntry> repo = new HashMap<>();
+        IClientRepo clientRepo = getClientRepo();
+        if (clientRepo != null) {
+            for (GridInventoryEntry entry : clientRepo.getAllEntries()) {
+                if (entry.getWhat() instanceof AEItemKey key) {
+                    repo.put(key, entry);
+                }
+            }
+        }
+        Object2LongOpenHashMap<AEItemKey> available = new Object2LongOpenHashMap<>();
+        repo.forEach((key, entry) -> available.addTo(key, entry.getStoredAmount()));
+        for (int slot = 0; slot < ArcaneTerminalPart.CRYSTAL_START + ArcaneTerminalPart.CRYSTAL_SLOTS; slot++) {
+            addAvailable(available, arcaneInventory.getStackInSlot(slot));
+        }
+        List<ItemStack> playerItems = getPlayerInventory().items;
+        for (int i = 0; i < playerItems.size(); i++) {
+            if (!isPlayerInventorySlotLocked(i)) {
+                addAvailable(available, playerItems.get(i));
+            }
+        }
+        for (int i = 0; i < wanted.size() && i < ArcaneTerminalPart.GRID_SLOTS + ArcaneTerminalPart.CRYSTAL_SLOTS; i++) {
+            List<ItemStack> candidates = wanted.get(i).stream().filter(stack -> !stack.isEmpty()).toList();
+            if (candidates.isEmpty()) {
+                continue;
+            }
+            int needed = requiredCount(targetSlot(i, candidates), candidates);
+            boolean found = false;
+            boolean canCraft = false;
+            for (ItemStack candidate : candidates) {
+                AEItemKey key = AEItemKey.of(candidate);
+                if (key == null) {
+                    continue;
+                }
+                if (available.getLong(key) >= needed) {
+                    available.addTo(key, -needed);
+                    found = true;
+                    break;
+                }
+                GridInventoryEntry entry = repo.get(key);
+                canCraft |= entry != null && entry.isCraftable();
+            }
+            if (!found) {
+                (canCraft ? craftable : missing).add(i);
+            }
+        }
+        return new CraftingTermMenu.MissingIngredientSlots(missing, craftable);
+    }
+
+    private static void addAvailable(Object2LongOpenHashMap<AEItemKey> available, ItemStack stack) {
+        AEItemKey key = AEItemKey.of(stack);
+        if (key != null) {
+            available.addTo(key, stack.getCount());
+        }
+    }
+
+    private static int targetSlot(int recipeSlot, List<ItemStack> candidates) {
+        if (recipeSlot < ArcaneTerminalPart.GRID_SLOTS) {
+            return recipeSlot;
+        }
+        if (!candidates.isEmpty()) {
+            for (int i = 0; i < ArcaneTerminalPart.CRYSTAL_SLOTS; i++) {
+                if (SlotCrystalEssentia.isValidCrystal(candidates.get(0), MenuArcaneWorkbench.PRIMAL_ORDER.get(i))) {
+                    return ArcaneTerminalPart.CRYSTAL_START + i;
+                }
+            }
+        }
+        return ArcaneTerminalPart.CRYSTAL_START + recipeSlot - ArcaneTerminalPart.GRID_SLOTS;
+    }
+
+    private static int requiredCount(int slot, List<ItemStack> candidates) {
+        return slot < ArcaneTerminalPart.GRID_SLOTS || candidates.isEmpty() ? 1 : Math.max(1, candidates.get(0).getCount());
+    }
+
+    private ItemStack take(ItemStack template, int amount, MEStorage storage) {
+        ItemStack taken = takeFromNetwork(template, amount, storage);
+        if (taken.getCount() < amount) {
+            ItemStack fromPlayer = takeFromPlayer(template, amount - taken.getCount());
+            if (!fromPlayer.isEmpty()) {
+                taken = taken.isEmpty() ? fromPlayer : taken.copyWithCount(taken.getCount() + fromPlayer.getCount());
+            }
+        }
+        return taken;
     }
 
     private ItemStack takeFromNetwork(ItemStack template, int amount, MEStorage storage) {
@@ -248,9 +374,12 @@ public class ArcaneTermMenu extends MEStorageMenu implements ICraftingGridMenu, 
     }
 
     private ItemStack takeFromPlayer(ItemStack template, int amount) {
-        Inventory inventory = getPlayerInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
+        List<ItemStack> items = getPlayerInventory().items;
+        for (int i = 0; i < items.size(); i++) {
+            if (isPlayerInventorySlotLocked(i)) {
+                continue;
+            }
+            ItemStack stack = items.get(i);
             if (!stack.isEmpty() && ItemStack.isSameItemSameComponents(stack, template)) {
                 return stack.split(Math.min(amount, stack.getCount()));
             }
