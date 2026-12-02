@@ -12,6 +12,7 @@ public final class ATConfig {
     private static final ModConfigSpec.DoubleValue ARCANE_ASSEMBLER_IDLE_POWER;
     private static final ModConfigSpec.DoubleValue VIS_RELAY_IDLE_POWER;
     private static final ModConfigSpec.DoubleValue VIS_RELAY_POWER_PER_REQUEST;
+    private static final ModConfigSpec.BooleanValue ESSENTIA_IN_ITEM_TERMINALS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -27,6 +28,9 @@ public final class ATConfig {
                 .defineInRange("visRelayInterfaceIdlePowerAE", 0.0, 0.0, 1_000_000.0);
         VIS_RELAY_POWER_PER_REQUEST = builder.worldRestart()
                 .defineInRange("visRelayInterfacePowerPerRequestAE", 4.0, 0.0, 1_000_000.0);
+        ESSENTIA_IN_ITEM_TERMINALS = builder
+                .comment("Lets regular ME terminals list essentia next to items. Players can still hide it with the terminal's type filter.")
+                .define("showEssentiaInItemTerminals", false);
         SPEC = builder.build();
     }
 
@@ -56,5 +60,9 @@ public final class ATConfig {
 
     public static double visRelayInterfacePowerPerRequestAE() {
         return SPEC.isLoaded() ? VIS_RELAY_POWER_PER_REQUEST.get() : VIS_RELAY_POWER_PER_REQUEST.getDefault();
+    }
+
+    public static boolean showEssentiaInItemTerminals() {
+        return SPEC.isLoaded() ? ESSENTIA_IN_ITEM_TERMINALS.get() : ESSENTIA_IN_ITEM_TERMINALS.getDefault();
     }
 }

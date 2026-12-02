@@ -4,6 +4,7 @@ import appeng.api.stacks.AEKey;
 import appeng.api.storage.ITerminalHost;
 import appeng.helpers.WirelessTerminalMenuHost;
 import appeng.menu.me.common.MEStorageMenu;
+import com.traverse.appliedthaumaturge.ATConfig;
 import com.traverse.appliedthaumaturge.registry.ATTerminalHotkeys;
 import com.traverse.appliedthaumaturge.item.PortableEssentiaCellItem;
 import appeng.items.contents.PortableCellMenuHost;
@@ -23,7 +24,7 @@ public abstract class MEStorageMenuMixin {
 
     @Inject(method = "isKeyVisible", at = @At("HEAD"), cancellable = true)
     private void appliedthaumaturge$hideEssentia(AEKey key, CallbackInfoReturnable<Boolean> cir) {
-        if (key instanceof EssentiaKey) {
+        if (key instanceof EssentiaKey && !ATConfig.showEssentiaInItemTerminals()) {
             ITerminalHost host = getHost();
             if (!(host instanceof EssentiaTerminalPart)
                     && !(host instanceof ArcaneInscriberPart)
