@@ -1,5 +1,6 @@
 package com.traverse.appliedthaumaturge.client.jei;
 
+import appeng.client.api.integrations.jei.IngredientConverters;
 import com.leclowndu93150.thaumaturge.compat.jei.category.ArcaneWorkbenchCategory;
 import com.traverse.appliedthaumaturge.AppliedThaumaturge;
 import com.traverse.appliedthaumaturge.menu.ArcaneInscriberMenu;
@@ -18,6 +19,10 @@ public class ATJeiPlugin implements IModPlugin {
     @Override
     public Identifier getPluginUid() {
         return AppliedThaumaturge.id("jei");
+    }
+
+    public ATJeiPlugin() {
+        IngredientConverters.register(new EssentiaIngredientConverter());
     }
 
     @Override
