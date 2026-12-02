@@ -59,6 +59,7 @@ public class AppliedThaumaturge {
         modBus.addListener(this::onRegister);
         modBus.addListener(EventPriority.LOWEST, ATRegistryAliases::register);
         modBus.addListener(ATBlockEntities::registerCapabilities);
+        modBus.addListener(com.traverse.appliedthaumaturge.registry.ATItems::registerCapabilities);
         modBus.addListener(com.traverse.appliedthaumaturge.vis.VisRelayHostSource::registerCapabilities);
         modBus.addListener(com.traverse.appliedthaumaturge.part.EssentiaExportBusPart::registerCapabilities);
         modBus.addListener((RegisterWorkbenchAuraSourcesEvent event) -> event.register(new ArcaneTerminalAuraSource()));
