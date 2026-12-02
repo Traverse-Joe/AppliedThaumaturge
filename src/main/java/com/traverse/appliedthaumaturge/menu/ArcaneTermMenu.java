@@ -280,10 +280,6 @@ public class ArcaneTermMenu extends MEStorageMenu implements ICraftingGridMenu, 
         CraftConfirmMenu.openWithCraftingList(getActionHost(), (ServerPlayer) getPlayer(), getLocator(), toCraft);
     }
 
-    /**
-     * Client-side stock check for JEI: which recipe slots can't be filled from the grid, the network or the player,
-     * split into craftable and plain missing.
-     */
     public CraftingTermMenu.MissingIngredientSlots findMissingIngredients(List<List<ItemStack>> wanted) {
         Set<Integer> missing = new HashSet<>();
         Set<Integer> craftable = new HashSet<>();
@@ -342,10 +338,6 @@ public class ArcaneTermMenu extends MEStorageMenu implements ICraftingGridMenu, 
         }
     }
 
-    /**
-     * Maps a JEI input slot to a terminal slot. Crystals go by aspect, because the recipe view doesn't always list
-     * all six primal slots.
-     */
     private static int targetSlot(int recipeSlot, List<ItemStack> candidates) {
         if (recipeSlot < ArcaneTerminalPart.GRID_SLOTS) {
             return recipeSlot;
