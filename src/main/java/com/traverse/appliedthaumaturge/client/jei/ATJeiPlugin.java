@@ -5,6 +5,11 @@ import appeng.client.gui.implementations.StorageBusScreen;
 import appeng.client.gui.implementations.StorageLevelEmitterScreen;
 import com.leclowndu93150.thaumaturge.compat.jei.category.ArcaneWorkbenchCategory;
 import com.traverse.appliedthaumaturge.AppliedThaumaturge;
+import com.traverse.appliedthaumaturge.client.ArcaneAssemblerScreen;
+import com.traverse.appliedthaumaturge.client.ArcaneInscriberScreen;
+import com.traverse.appliedthaumaturge.client.ArcaneTermScreen;
+import com.traverse.appliedthaumaturge.integration.wtlib.client.ArcaneWTScreen;
+import com.traverse.appliedthaumaturge.integration.wtlib.client.EssentiaWTScreen;
 import com.traverse.appliedthaumaturge.menu.ArcaneInscriberMenu;
 import com.traverse.appliedthaumaturge.menu.ArcaneTermMenu;
 import com.traverse.appliedthaumaturge.registry.ATItems;
@@ -16,6 +21,7 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.fml.ModList;
 
 @JeiPlugin
 public class ATJeiPlugin implements IModPlugin {
@@ -36,9 +42,16 @@ public class ATJeiPlugin implements IModPlugin {
 
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registration.addGuiContainerHandler(ArcaneTermScreen.class, new AEScreenExclusionHandler<>());
+        registration.addGuiContainerHandler(ArcaneInscriberScreen.class, new AEScreenExclusionHandler<>());
+        registration.addGuiContainerHandler(ArcaneAssemblerScreen.class, new AEScreenExclusionHandler<>());
         registration.addGhostIngredientHandler(IOBusScreen.class, new EssentiaGhostHandler<>());
         registration.addGhostIngredientHandler(StorageBusScreen.class, new EssentiaGhostHandler<>());
         registration.addGhostIngredientHandler(StorageLevelEmitterScreen.class, new EssentiaGhostHandler<>());
+        if (ModList.get().isLoaded("ae2wtlib")) {
+            registration.addGuiContainerHandler(ArcaneWTScreen.class, new AEScreenExclusionHandler<>());
+            registration.addGuiContainerHandler(EssentiaWTScreen.class, new AEScreenExclusionHandler<>());
+        }
     }
 
     @Override
