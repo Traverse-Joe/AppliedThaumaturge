@@ -40,6 +40,9 @@ public class AppliedThaumaturgeClient {
         modBus.addListener(this::registerModels);
         modBus.addListener(this::registerScreens);
         modBus.addListener(this::registerItemColors);
+        if (ModList.get().isLoaded("emi")) {
+            com.traverse.appliedthaumaturge.client.emi.EssentiaEmiConverter.register();
+        }
     }
 
     private void registerScreens(RegisterMenuScreensEvent event) {

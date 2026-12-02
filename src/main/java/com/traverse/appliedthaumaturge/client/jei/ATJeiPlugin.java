@@ -1,5 +1,8 @@
 package com.traverse.appliedthaumaturge.client.jei;
 
+import appeng.client.gui.implementations.IOBusScreen;
+import appeng.client.gui.implementations.StorageBusScreen;
+import appeng.client.gui.implementations.StorageLevelEmitterScreen;
 import com.leclowndu93150.thaumaturge.compat.jei.category.ArcaneWorkbenchCategory;
 import com.traverse.appliedthaumaturge.AppliedThaumaturge;
 import com.traverse.appliedthaumaturge.menu.ArcaneInscriberMenu;
@@ -9,6 +12,7 @@ import com.traverse.appliedthaumaturge.registry.ATMenus;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import net.minecraft.resources.ResourceLocation;
@@ -28,6 +32,13 @@ public class ATJeiPlugin implements IModPlugin {
                 new ArcaneTransferHandler<>(registration.getTransferHelper(), ArcaneInscriberMenu.class, ATMenus.ARCANE_INSCRIBER, ArcaneWorkbenchCategory.RECIPE_TYPE, 9), ArcaneWorkbenchCategory.RECIPE_TYPE);
         registration.addRecipeTransferHandler(
                 new ArcaneTransferHandler<>(registration.getTransferHelper(), ArcaneTermMenu.class, null, RecipeTypes.CRAFTING, 9), RecipeTypes.CRAFTING);
+    }
+
+    @Override
+    public void registerGuiHandlers(IGuiHandlerRegistration registration) {
+        registration.addGhostIngredientHandler(IOBusScreen.class, new EssentiaGhostHandler<>());
+        registration.addGhostIngredientHandler(StorageBusScreen.class, new EssentiaGhostHandler<>());
+        registration.addGhostIngredientHandler(StorageLevelEmitterScreen.class, new EssentiaGhostHandler<>());
     }
 
     @Override
