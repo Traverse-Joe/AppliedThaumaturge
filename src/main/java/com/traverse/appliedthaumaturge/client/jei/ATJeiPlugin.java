@@ -25,7 +25,7 @@ public class ATJeiPlugin implements IModPlugin {
         registration.addRecipeTransferHandler(
                 new ArcaneTransferHandler<>(registration.getTransferHelper(), ArcaneTermMenu.class, null, ArcaneWorkbenchCategory.RECIPE_TYPE, 15), ArcaneWorkbenchCategory.RECIPE_TYPE);
         registration.addRecipeTransferHandler(
-                new ArcaneTransferHandler<>(registration.getTransferHelper(), ArcaneInscriberMenu.class, ATMenus.ARCANE_INSCRIBER, ArcaneWorkbenchCategory.RECIPE_TYPE, 15), ArcaneWorkbenchCategory.RECIPE_TYPE);
+                new ArcaneTransferHandler<>(registration.getTransferHelper(), ArcaneInscriberMenu.class, ATMenus.ARCANE_INSCRIBER, ArcaneWorkbenchCategory.RECIPE_TYPE, 9), ArcaneWorkbenchCategory.RECIPE_TYPE);
         registration.addRecipeTransferHandler(
                 new ArcaneTransferHandler<>(registration.getTransferHelper(), ArcaneTermMenu.class, null, RecipeTypes.CRAFTING, 9), RecipeTypes.CRAFTING);
     }
